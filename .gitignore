@@ -1,0 +1,10 @@
+raw/
+node_modules/
+__pycache__/
+watch/city.bin
+watch/places.tsv
+watch/trips.txt
+watch/answers.json
+watch/out.txt
+watch/plan
+.DS_Store

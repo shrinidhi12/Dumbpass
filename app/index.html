@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dumbpass prototype</title>
+<meta name="claude:search" content="A working navigation prototype shaped like an open brass pocketwatch with a red enamel cover. A person types a start and a destination in New York City, compares subway, bus and walking trips, and follows them step by step on a round street map. Also called a transit trip planner, map watch or single-purpose navigator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Jost;src:url(jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--red:#8f2f22;--deep:#6d2118;--cream:#f3e7cf;--dial:#e4d8bd;--ink:#26302f;--brass:#c39a4c;--teal:#14716c;--orange:#d2531f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}html{overflow-x:clip}
+.watch{contain:layout}
+body{background:var(--red);color:var(--cream);font:17px/1.4 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:430px;margin:auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+h1{font-size:18px;font-weight:500;margin:0 0 8px;text-align:center}
+.ask{background:var(--cream);color:var(--ink);border-radius:14px;position:relative;z-index:5}
+.ask label{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;padding-left:14px}
+.ask label+label{border-top:1px solid #cfc09c}
+.ask span{font-size:15px;color:#6a5f49}
+.ask input{height:46px;border:0;background:none;width:100%;font-weight:500;outline:0}
+.ask label:focus-within{box-shadow:inset 0 0 0 2px var(--teal);border-radius:14px}
+.ask button{padding:0 14px;font-size:15px;color:var(--teal);font-weight:600}
+#hits{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--cream);border-radius:14px;box-shadow:0 12px 30px #2a0a06aa;overflow:hidden}
+#hits button{display:block;width:100%;text-align:left;padding:7px 14px;color:var(--ink);font-weight:500;font-size:17px;line-height:1.25}
+#hits small{display:block;font-size:14px;font-weight:400;color:#6a5f49}
+#hits button:hover,#hits button:focus{background:#e3d3ae;outline:0}
+#hits p{margin:8px 14px;font-size:15px}
+</style>
+<h1>Dumbpass prototype</h1>
+<div class="ask">
+<label for="from"><span>From</span><input id="from" autocomplete="off" autocapitalize="words" enterkeyhint="search" spellcheck="false"><button id="gps" type="button">My location</button></label>
+<label for="to"><span>To</span><input id="to" autocomplete="off" autocapitalize="words" enterkeyhint="search" spellcheck="false" placeholder="Address, corner, place or station"><button id="swap" type="button">Swap</button></label>
+<ul id="hits" hidden></ul>
+</div>
+<style>
+.watch{--s:min(74vw,316px);width:calc(var(--s) + 56px);height:calc(var(--s) + 56px);margin:62px auto 0;position:relative;touch-action:none}
+.loop{position:absolute;left:50%;top:-56px;width:52px;height:46px;margin-left:-26px;border:6px solid #a87f36;border-radius:50%}
+#crown{position:absolute;left:50%;top:-25px;width:58px;height:30px;margin-left:-29px;min-height:0;border-radius:7px 7px 3px 3px;background:repeating-linear-gradient(90deg,#8b6727 0 2px,#dcb968 2px 5px,#b98f42 5px 7px);background-position-x:var(--turn,0px);box-shadow:inset 0 5px 5px #fff6,inset 0 -5px 5px #0005;touch-action:none;cursor:ew-resize}
+#crown::before{content:"";position:absolute;inset:-14px -20px -4px}
+.case{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#8b6727,#e3c47b 60deg,#a87f36 130deg,#f0d998 200deg,#a27930 270deg,#c9a254 320deg,#8b6727);box-shadow:0 18px 34px #2a0a0699,0 3px 0 #7d5b20}
+.dial{position:absolute;inset:9px;border-radius:50%;background:var(--dial);box-shadow:inset 0 2px 5px #0006}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.face{position:absolute;inset:28px;border-radius:50%;overflow:hidden;background:#86aebc;box-shadow:0 0 0 2px #7d5b20;isolation:isolate;-webkit-mask-image:radial-gradient(#000 70%,#000 71%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#band{position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--ink);color:#fff;text-align:center;padding:9px 13% 0;line-height:1.18}
+#band b{text-wrap:balance;font-size:19px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#band p{text-wrap:balance;margin:3px 6% 0;font-size:14.5px;color:#d9d3c4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ln{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:6px;background:var(--teal);color:#fff;font-size:15px;font-weight:600;vertical-align:1px;margin-right:3px;white-space:nowrap}
+.ln.bus{background:#6656b5}
+#zoomed{position:absolute;left:50%;top:7%;transform:translateX(-50%);min-height:34px;padding:0 13px;border-radius:17px;background:var(--ink);color:#fff;font-size:14px}
+.cover{position:absolute;inset:-2px;border-radius:50%;min-height:0;padding:0;background:conic-gradient(from 30deg,#a27930,#f0d998 70deg,#a87f36 150deg,#e3c47b 230deg,#8b6727 300deg,#a27930);transform-origin:50% 0;transform:perspective(1100px) rotateX(0);transition:transform .7s cubic-bezier(.5,0,.2,1),visibility 0s .7s;z-index:3;box-shadow:0 18px 34px #2a0a0699}
+.cover svg{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px)}
+.cover span{position:absolute;left:0;right:0;bottom:15%;color:var(--cream);font-size:15px}
+.open .cover{transform:perspective(1100px) rotateX(94deg);visibility:hidden}
+</style>
+<div class="watch" id="watch">
+<div class="loop"></div><button id="crown" type="button" role="slider" aria-label="Zoom crown" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button>
+<div class="case"></div><div class="dial"><svg id="ticks" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div>
+<div class="face"><canvas id="map" aria-label="Map"></canvas><button id="zoomed" type="button" hidden>Recenter</button><div id="band" aria-live="polite"><b>Opening the map</b></div><div id="menu" role="dialog" aria-label="What went wrong?" hidden></div></div>
+<button class="cover" id="cover" type="button" aria-label="Open the cover"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="100" fill="#a43b2a"/><circle r="97" fill="none" stroke="#6d2118" stroke-width="1.5"/><path fill="#d3ad5e" stroke="#7d5b20" stroke-width=".8" d="M0-74 8-20 30-30 20-8 74 0 20 8 30 30 8 20 0 74-8 20-30 30-20 8-74 0-20-8-30-30-8-20Z"/></svg><span id="load">Loading the city</span></button>
+</div>
+<style>
+.keys{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;margin:22px auto 0;max-width:340px}
+.keys button{border-radius:28px;height:54px;background:var(--deep);font-weight:600}
+.keys button svg{width:22px;height:22px;display:block;margin:auto}
+#main{background:var(--cream);color:var(--ink);font-size:19px}
+button:disabled{opacity:.35;cursor:default}
+.more{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.more button{padding:0 14px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+#note{font-size:16px;margin:10px 0 0;text-align:center}
+#alerts{margin:10px 0 0;padding:0;list-style:none;font-size:15px}
+#alerts li{background:var(--deep);border-radius:12px;padding:10px 14px;margin-top:6px}
+#oops{background:#ff7df0;color:#111;border-radius:27px;padding:0 26px;font-weight:600;font-size:19px;text-decoration:none;min-height:50px}
+#menu{position:absolute;inset:0;z-index:2;background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8% 12%;text-align:center}
+#menu b{font-size:18px;font-weight:600;line-height:1.15}
+#menu button{width:100%;min-height:44px;border-radius:22px;background:var(--cream);color:var(--ink);font-weight:600;font-size:16px;line-height:1.1;padding:4px 12px}
+#menu .back{background:none;color:#fff;width:auto;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+details{margin-top:18px;border-top:1px solid #b9624f;padding-top:10px;font-size:15.5px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+details p{margin:0 0 10px}
+</style>
+<div class="keys"><button id="prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button><button id="main" type="button">Loading</button><button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4 8 8-8 8"/></svg></button></div>
+<div class="more"><button id="oops" type="button" hidden>Oops</button><button id="walk" type="button" hidden>Play the trip</button><button id="end" type="button" hidden>End trip</button><button id="shut" type="button">Close the cover</button></div>
+<p id="note" role="status"></p><ul id="alerts"></ul>
+<details><summary>About this prototype</summary>
+<p>Drag the crown at the top to zoom, drag the map to move it, and tap the map to pick a spot. The round screen is drawn close to the size it would be on the real watch.</p>
+<p>Streets, addresses, parks and landmarks come from NYC Open Data. Restaurants come from the city's health inspections. Shops, bars and venues are © <a href="https://www.openstreetmap.org/copyright" style="color:inherit">OpenStreetMap contributors</a>.</p>
+<p>Subway and bus times come from the MTA's published timetables. Planned subway changes are loaded through <span id="valid"></span>. There are no live times, so check signs for sudden delays. Planned bus detours, commuter trains, the AirTrain and ferries aren't included yet.</p>
+<p>Planning happens on your device, without a map company's service. Look up when crossing the street.</p>
+<p>This independent prototype isn't made or endorsed by the MTA or the City of New York.</p></details>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const cv = $('map'), cx = cv.getContext('2d'), band = $('band'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KX = Nav.KX, KY = Nav.KY; let W = 0, dpr = 1, S = null;
+const st = {from: null, to: null, trips: [], pick: 0, step: -1, me: null, gps: false, cam: {x: -7396900, y: 4067300, z: 2}, moved: false, spot: null, avoid: [], lost: false, fol: null, play: 0, err: ''};
+{ let t = ''; for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, r = i % 5 ? 95 : i % 15 ? 91 : 89; t += `<path d="M${98 * Math.sin(a)} ${-98 * Math.cos(a)}L${r * Math.sin(a)} ${-r * Math.cos(a)}" stroke="#4c4029" stroke-width="${i % 5 ? .7 : i % 15 ? 1.6 : 2.6}"/>`; } $('ticks').innerHTML = t; }
+
+// ---------- map ----------
+const px = (x, y) => [W / 2 + (x - st.cam.x) * KX / st.cam.z, cyy() - (y - st.cam.y) * KY / st.cam.z];
+const cyy = () => W * .36;                                // the visible middle sits above the dark band
+let want = false; const draw = () => { if (!want) { want = true; requestAnimationFrame(() => { want = false; paint(); }); } };
+function poly(p) { cx.beginPath(); for (let i = 0; i < p.length; i += 2) { const [a, b] = px(p[i], p[i + 1]); i ? cx.lineTo(a, b) : cx.moveTo(a, b); } cx.closePath(); }
+function path(P) { cx.beginPath(); P.forEach((q, i) => { const [a, b] = px(q[0], q[1]); i ? cx.lineTo(a, b) : cx.moveTo(a, b); }); }
+function text(s, x, y, size = 12, w = 600, col = '#26302f') { cx.font = `${w} ${size}px Jost,Futura,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = 3.5; cx.strokeStyle = '#f7f1e3'; cx.strokeText(s, x, y); cx.fillStyle = col; cx.fillText(s, x, y); }
+function paint() {
+  if (!S || !W) return; cx.setTransform(dpr, 0, 0, dpr, 0, 0); const z = st.cam.z, hw = W / 2 * z / KX, hy = W * .62 * z / KY, x0 = st.cam.x - hw, x1 = st.cam.x + hw, y0 = st.cam.y - hy, y1 = st.cam.y + hy;
+  cx.fillStyle = '#86aebc'; cx.fillRect(0, 0, W, W);
+  for (const a of S.areas) { if (!a.box) { let q = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < a.p.length; i += 2) { q[0] = Math.min(q[0], a.p[i]); q[2] = Math.max(q[2], a.p[i]); q[1] = Math.min(q[1], a.p[i + 1]); q[3] = Math.max(q[3], a.p[i + 1]); } a.box = q; }
+    const q = a.box; if (q[0] > x1 || q[2] < x0 || q[1] > y1 || q[3] < y0 || (a.kind === 'park' && (q[2] - q[0]) * KX / z < 5)) continue; poly(a.p); cx.fillStyle = a.kind === 'land' ? '#e3d8c0' : '#a7bc86'; cx.fill(); }
+  const C = S.CELL, seen = new Set(), by = [[], [], [], [], []]; const big = z > 14;
+  for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(y0 / C); j <= Math.floor(y1 / C); j++) { const g = S.grid.get(S.gk(i, j)); if (g) for (const s of g) { const k = S.kind[s]; if ((big && k !== 0 && k !== 2) || (z > 34 && k !== 0) || (z > 4 && k > 2) || seen.has(s)) continue; seen.add(s); by[k].push(s); } }
+  cx.lineCap = cx.lineJoin = 'round'; const wide = [16, 11, 18, 3, 5], min = [1.2, .7, 1.1, .8, .8], col = ['#d8bf8b', '#fffdf7', '#fffdf7', '#f7f1e0', '#efe6d2'];
+  for (const k of [4, 3, 1, 2, 0]) { cx.beginPath(); for (const s of by[k]) for (let i = S.off[s]; i < S.off[s + 1]; i++) { const [a, b] = px(S.xy[2 * i], S.xy[2 * i + 1]); i === S.off[s] ? cx.moveTo(a, b) : cx.lineTo(a, b); } cx.strokeStyle = col[k]; cx.lineWidth = Math.max(min[k], wide[k] / z); if (k === 3) cx.setLineDash([4, 3]); cx.stroke(); cx.setLineDash([]); }
+  const T = st.trips[st.pick]; if (T) { T.legs.forEach((l, i) => { if (!l.pts.length) return; const past = st.step >= 0 && i < step().leg; cx.globalAlpha = past ? .35 : 1; path(l.pts);
+      if (l.type === 'ride') { cx.strokeStyle = '#f7f1e3'; cx.lineWidth = 9; cx.stroke(); cx.strokeStyle = l.bus ? '#4d3f8f' : '#14716c'; cx.lineWidth = 6; cx.stroke(); if (z < 26) for (const s of l.stops) { const [a, b] = px(S.T.stations[s][2], S.T.stations[s][3]); cx.beginPath(); cx.arc(a, b, 2.4, 0, 7); cx.fillStyle = '#fff'; cx.fill(); } }
+      else { cx.setLineDash([.1, 8]); cx.strokeStyle = '#fff'; cx.lineWidth = 7.5; cx.stroke(); cx.strokeStyle = '#d2531f'; cx.lineWidth = 5; cx.stroke(); cx.setLineDash([]); } cx.globalAlpha = 1; }); }
+  const boxes = [], free = (a, b, w, h) => { const q = [a - w / 2, b - h / 2, a + w / 2, b + h / 2]; if (boxes.some(o => o[0] < q[2] && o[2] > q[0] && o[1] < q[3] && o[3] > q[1])) return false; boxes.push(q); return true; };
+  if (T) { const ks = new Set(); T.legs.forEach(l => { if (l.type === 'ride') { ks.add(l.from); ks.add(l.to); } }); for (const s of ks) { const [a, b] = px(S.T.stations[s][2], S.T.stations[s][3]); if (a < 6 || a > W - 6 || b < 6 || b > W * .68) continue; cx.beginPath(); cx.arc(a, b, 6, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#26302f'; cx.stroke(); const nm = short(S.T.stations[s][1]); cx.font = '600 13px Jost'; const w = cx.measureText(nm).width; const cl = Math.max(w / 2 + 26, Math.min(W - w / 2 - 26, a)); if (st.to && Math.hypot(...px(st.to.x, st.to.y).map((v, i) => v - [a, b][i])) < 30) { if (free(cl, b + 17, w, 15)) text(nm, cl, b + 17, 13); continue; } const up = free(cl, b - 16, w, 15) ? -16 : free(cl, b + 17, w, 15) ? 17 : 0; if (up && b > 0 && b < W * .8) text(nm, cl, b + up, 13); } }
+  if (z <= 7) for (let s = 0; s < S.T.nSub; s++) { const o = S.T.stations[s]; if (o[2] < x0 || o[2] > x1 || o[3] < y0 || o[3] > y1) continue; const [a, b] = px(o[2], o[3]); if (!free(a, b, 12, 12)) continue; cx.fillStyle = '#26302f'; cx.beginPath(); cx.roundRect(a - 5, b - 5, 10, 10, 3); cx.fill(); if (z <= 3.2) { const t = S.T.lines[s].join(' '); cx.font = '600 12px Jost'; const w = cx.measureText(t).width; if (free(a, b + 14, w, 13)) text(t, a, b + 14, 12, 600, '#0f5b57'); } }
+  if (z <= 3.4) { const last = {}; for (const k of [2, 1, 3]) for (const s of by[k]) { const nm = S.names[S.segName[s]].show; if (/^(Pedestrian|Driveway|Alley|Bike|Unnamed)/.test(nm)) continue; let bi = -1, bl = 0; for (let i = S.off[s]; i < S.off[s + 1] - 1; i++) { const l = Nav.dist(S.xy[2 * i], S.xy[2 * i + 1], S.xy[2 * i + 2], S.xy[2 * i + 3]) / z; if (l > bl) { bl = l; bi = i; } } cx.font = '500 11.5px Jost'; const w = cx.measureText(nm).width; if (bl < w * .8) continue;
+      const [a, b] = px(S.xy[2 * bi], S.xy[2 * bi + 1]), [c, d] = px(S.xy[2 * bi + 2], S.xy[2 * bi + 3]), mx = (a + c) / 2, my = (b + d) / 2; if (mx < 8 || mx > W - 8 || my < 8 || my > W * .7) continue; const L = last[nm]; if (L && L.some(q => Math.hypot(q[0] - mx, q[1] - my) < 170)) continue; const sl = Math.abs((d - b) / (c - a || 1e-6)); if (!free(mx, my, sl > 1 ? 16 : w * .8, sl > 1 ? w * .8 : 14)) continue; (last[nm] = L || []).push([mx, my]);
+      let r = Math.atan2(d - b, c - a); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; cx.save(); cx.translate(mx, my); cx.rotate(r); text(nm, 0, 0, 11.5, 500, '#4a4231'); cx.restore(); } }
+  const pin = (p, c) => { if (!p) return; const [a, b] = px(p.x, p.y); cx.beginPath(); cx.moveTo(a, b); cx.bezierCurveTo(a - 4, b - 9, a - 9, b - 12, a - 9, b - 18); cx.arc(a, b - 18, 9, Math.PI, 0); cx.bezierCurveTo(a + 9, b - 12, a + 4, b - 9, a, b); cx.fillStyle = c; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke(); cx.beginPath(); cx.arc(a, b - 18, 3, 0, 7); cx.fillStyle = '#fff'; cx.fill(); };
+  pin(st.to, '#d2531f'); if (st.spot) pin(st.spot, '#26302f'); const m = st.me || st.from; if (m) { const [a, b] = px(m.x, m.y); cx.beginPath(); cx.arc(a, b, 15, 0, 7); cx.fillStyle = '#1f4f9b33'; cx.fill(); cx.beginPath(); cx.arc(a, b, 7.5, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.beginPath(); cx.arc(a, b, 5.5, 0, 7); cx.fillStyle = '#1f4f9b'; cx.fill(); }
+}
+const headsign = l => l.bus ? l.head.replace(/ Via .*/, '').replace(/^(Ltd|Limited|Select Bus) /, '') : short(l.head);
+const short = n => n.replace(/-.*(Ctr|College|Blvd|Av|St|Center|Airport)$/, m => m.length > 16 ? '' : m);
+const zmin = .7, zmax = 90; function setZ(z) { st.cam.z = Math.max(zmin, Math.min(zmax, z)); $('crown').setAttribute('aria-valuenow', Math.round(100 - 100 * Math.log(st.cam.z / zmin) / Math.log(zmax / zmin))); draw(); }
+function glide(x, y, z) { const a = {...st.cam}, t0 = performance.now(), D = still ? 1 : 450; const f = t => { if (glide.id !== id) return; const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 3; st.cam.x = a.x + (x - a.x) * e; st.cam.y = a.y + (y - a.y) * e; setZ(a.z * (z / a.z) ** e); if (k < 1) requestAnimationFrame(f); }; const id = glide.id = {}; requestAnimationFrame(f); }
+function fit(P, zlow = 1) { if (!P.length) return; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of P) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); } const z = Math.max(zlow, (c - a) * KX / (W * .62), (d - b) * KY / (W * .37)); glide((a + c) / 2, (b + d) / 2 + 6 * z / KY, z); st.moved = false; $('zoomed').hidden = true; }
+const moved = () => { glide.id = 0; if (!st.moved) { st.moved = true; $('zoomed').hidden = false; } };
+
+// ---------- trip ----------
+const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr ' + (m % 60 ? m % 60 + ' min' : ''); };
+const hm = s => { s = ((Math.round(s / 60) * 60) % 86400 + 86400) % 86400; const h = Math.floor(s / 3600); return (h % 12 || 12) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+const ft = m => m < 160 ? Math.max(20, Math.round(m * 3.281 / 50) * 50) + ' ft' : (m / 1609.34).toFixed(1) + ' mi';
+const badge = a => a.map(l => `<span class="ln${/\d.*\d|[A-Z]+\d/.test(l) && l.length > 1 ? ' bus' : ''}">${esc(l.replace('-SBS', ' SBS'))}</span>`).join('');
+const now = () => { const c = Nav.clock(Date.now()).sec; const T = st.trips[st.pick]; return T && T.leave - c > 43200 ? c + 86400 : c; };
+const outs = (T, i) => { const p = T.legs[i - 1]; return p && p.type === 'ride' && !p.bus && T.legs[i].pts.length ? Nav.exits(p.to, {x: T.legs[i].pts[0][0], y: T.legs[i].pts[0][1]}) : []; };
+function steps() { const T = st.trips[st.pick]; if (!T) return []; if (T.steps) return T.steps; const o = []; T.legs.forEach((l, i) => { if (l.type === 'walk') { const ex = outs(T, i); if (ex.length > 1) o.push({leg: i, t: 'exit', at: l.pts[0], ex}); if (i < T.legs.length - 1 && l.d < 45) return; l.turns.forEach((t, k) => o.push({leg: i, t: 'walk', at: t.at, text: t.text, hint: t.after ? 'Just after ' + t.after : t.toward ? 'Toward ' + t.toward : '', m: t.m, last: k === l.turns.length - 1, to: l.to})); } else if (l.type === 'ride') { o.push({leg: i, t: 'board', l}); o.push({leg: i, t: 'ride', l}); } else o.push({leg: i, t: 'change', st: l.station, to: l.to, text: 'Follow signs to ' + l.to}); }); o.push({leg: T.legs.length, t: 'done'}); return T.steps = o; }
+const step = () => steps()[st.step] || {leg: 0};
+function show() {
+  const T = st.trips[st.pick], h = []; const on = st.step >= 0; document.body.dataset.on = on;
+  if (st.spot) { h.push(`<b>${esc(st.spot.name)}</b><p>Use as start or destination</p>`); }
+  else if (st.err) h.push(`<b>No trip found</b><p>${esc(st.err)}</p>`);
+  else if (!T) h.push(`<b>${st.to ? 'Planning' : 'Where to?'}</b><p>${st.from ? 'From ' + esc(st.from.name) : 'Set a start and a destination'}</p>`);
+  else if (!on) { h.push(`<b>${T.lines.length ? badge(T.lines) + ' ' : ''}${mins(T.dur)}${T.lines.length ? '' : ' walk'}</b><p>${T.lines.length ? 'Leave ' + (T.leave - now() < 60 ? 'now' : hm(T.leave)) + ', arrive ' + hm(T.arrive) : ft(T.walk) + ', arrive ' + hm(now() + T.dur)}</p>`); }
+  else { const s = step(); if (s.t === 'walk') h.push(st.lost ? '<b>Off the route?</b><p>Press Oops for a new plan</p>' : `<b>${esc(s.text)}</b><p>${s.hint ? esc(s.hint) + '. ' : ''}${ft(s.m)}${s.last && !s.hint ? ', to ' + esc(s.to) : ''}</p>`);
+    if (s.t === 'exit') h.push(`<b>Exit at ${esc(s.ex[0].name)}</b><p>Look for it on the exit signs</p>`);
+    if (s.t === 'board') { const w = s.l.dep - now(); h.push(`<b>${badge(s.l.also)} ${s.l.bus ? 'toward' : 'to'} ${esc(headsign(s.l))}</b><p>Due ${hm(s.l.dep)}${w > -60 && w < 3600 ? ', ' + Math.max(0, Math.round(w / 60)) + ' min' : ''}</p>`); }
+    if (s.t === 'ride') h.push(`<b>Off at ${esc(short(S.T.stations[s.l.to][1]))}</b><p>${s.l.n} stop${s.l.n > 1 ? 's' : ''}, ${mins(s.l.arr - s.l.dep)}</p>`);
+    if (s.t === 'change') h.push(`<b>Change trains</b><p>${esc(s.text)}</p>`); if (s.t === 'done') h.push(`<b>You're here</b><p>${esc(st.to.name)}</p>`); }
+  band.innerHTML = h.join('');
+  const n = on ? steps().length : st.trips.length, i = on ? st.step : st.pick; $('prev').disabled = st.spot ? true : i <= 0; $('next').disabled = st.spot ? true : i >= n - 1;
+  $('main').textContent = st.spot ? 'Go here' : !T ? 'Choose a place' : !on ? 'Start' : step().t === 'done' ? 'Finish' : st.play ? 'Pause' : 'Next step'; $('walk').hidden = !on || step().t === 'done' || !!st.play; $('oops').hidden = !on || step().t === 'done'; $('end').hidden = !on && !st.spot; $('end').textContent = st.spot ? 'Start from here' : 'End trip'; note(); draw();
+}
+function note() { const T = st.trips[st.pick]; let t = st.msg || ''; if (!t && T && st.step < 0) t = st.trips.length > 1 ? `Option ${st.pick + 1} of ${st.trips.length}, with ${ft(T.walk)} of walking` : `${ft(T.walk)} of walking`; if (!t && st.step >= 0) t = `Step ${st.step + 1} of ${steps().length}`; if (T && T.lines.length && !st.msg) t += '. Timetable times, with planned changes.'; $('note').textContent = t; }
+function warn() { const T = st.trips[st.pick], L = T ? T.legs.filter(l => l.type === 'ride') : [], d = Date.now(), list = !T ? [] : [...(L.length ? Nav.freshness(d).filter(x => !/^The bus/.test(x) || L.some(l => l.bus)) : []), ...Nav.notices(L, d, d + Math.max(36e5, T.dur * 1000))]; $('alerts').innerHTML = list.map(x => `<li>${esc(x.replace(/\]\[/g, '], [').replace(/\[(\w+)\]/g, '$1'))}</li>`).join(''); }
+function look() { const T = st.trips[st.pick]; if (!T) { if (st.from) glide(st.from.x, st.from.y, 2); return; } if (st.step < 0) return fit(T.legs.flatMap(l => l.pts).concat([[st.from.x, st.from.y], [st.to.x, st.to.y]]), 1.2); const s = step(); if (s.t === 'done') return glide(st.to.x, st.to.y, 1.2); if (s.t === 'walk') return glide((st.gps && st.me || {x: s.at[0]}).x, (st.gps && st.me || {y: s.at[1]}).y, 1.15); if (s.t === 'exit') return glide(s.at[0], s.at[1], 1.1); if (s.t === 'board') return glide(S.T.stations[s.l.from][2], S.T.stations[s.l.from][3], 1.3); if (s.t === 'ride') return fit(s.l.pts, 1.5); const q = S.T.stations[s.st]; if (q) glide(q[2], q[3], 1.3); }
+function put() { const s = step(); if (st.gps || st.play) return; const T = st.trips[st.pick]; st.me = s.t === 'walk' || s.t === 'exit' ? {x: s.at[0], y: s.at[1]} : s.t === 'board' ? {x: S.T.stations[s.l.from][2], y: S.T.stations[s.l.from][3]} : s.t === 'done' ? st.to : st.me; }
+function replan(o = {}) { if (!o.keep) st.avoid = []; $('menu').hidden = true; st.trips = []; st.pick = 0; st.step = -1; st.lost = false; st.fol = null; st.err = ''; st.spot = null; stop(); $('alerts').innerHTML = ''; if (!st.gps) st.me = null; if (!st.from || !st.to) { show(); look(); return; } show(); setTimeout(() => { const r = Nav.plan(o.from || st.from, st.to, o.at || Date.now(), st.avoid); st.trips = r.trips; st.err = r.error || (r.trips.length ? '' : 'Try a place closer to a subway or bus stop.'); if (o.go && st.trips.length) { goStep(0); st.msg = o.go; note(); } else { show(); look(); } warn(); }, 20); }
+function goStep(i) { st.step = Math.max(-1, Math.min(steps().length - 1, i)); st.msg = ''; st.lost = false; st.fol = null; put(); show(); if (!st.play) look(); }
+function stop() { if (st.play) cancelAnimationFrame(st.play); st.play = 0; }
+function play() { const T = st.trips[st.pick], ss = steps(), track = []; T.legs.forEach((l, i) => { if (!l.pts.length) return; let L = 0; const c = [0]; for (let k = 1; k < l.pts.length; k++) c.push(L += Nav.dist(...l.pts[k - 1], ...l.pts[k])); track.push({i, l, c, L, ms: l.type === 'ride' ? Math.min(9000, 2500 + l.n * 500) : Math.min(14000, 2500 + L * 18)}); }); let k = Math.max(0, track.findIndex(t => t.i >= step().leg)), t0 = 0;
+  const f = t => { const q = track[k]; if (!q) { stop(); goStep(ss.length - 1); return; } if (!t0) { t0 = t; st.step = ss.findIndex(s => s.leg === q.i && s.t !== 'board'); show(); } const u = Math.min(1, (t - t0) / q.ms), d = u * q.L; let j = 1; while (j < q.c.length - 1 && q.c[j] < d) j++; const w = q.c[j] - q.c[j - 1] || 1, e = Math.max(0, Math.min(1, (d - q.c[j - 1]) / w)), a = q.l.pts[j - 1], b = q.l.pts[j] || a; st.me = {x: a[0] + (b[0] - a[0]) * e, y: a[1] + (b[1] - a[1]) * e}; st.cam.x = st.me.x; st.cam.y = st.me.y; const zz = q.l.type === 'ride' ? 9 : 1.3; st.cam.z += (zz - st.cam.z) * .06;
+    if (q.l.type === 'walk') { let run = 0, n = 0; q.l.turns.forEach((x, m) => { if (d >= run - 12) n = m; run += x.m; }); const i = ss.findIndex(s => s.leg === q.i) + n; if (i !== st.step) { st.step = i; show(); } } draw(); if (u >= 1) { k++; t0 = 0; } st.play = requestAnimationFrame(f); }; st.moved = false; $('zoomed').hidden = true; glide.id = 0; st.play = requestAnimationFrame(f); show(); }
+
+// ---------- inputs ----------
+let field = 'to', hits = [];
+const setPlace = (w, p) => { st[w] = p; $(w).value = p ? p.name : ''; st.msg = ''; };
+function suggest(w) { field = w; const q = $(w).value.trim(); if (!S || !st.from || q.length < 2) { $('hits').hidden = true; return; } hits = Nav.find(q, st.from || {x: st.cam.x, y: st.cam.y}); $('hits').innerHTML = hits.length ? hits.map((h, i) => `<li><button type="button" data-i="${i}">${esc(h.name)}<small>${esc(h.sub)}</small></button></li>`).join('') : '<li><p>Nothing found. Try a street address, a corner like "W 34 St & Broadway", or a landmark.</p></li>'; $('hits').hidden = false; }
+const choose = i => { const h = hits[i]; if (!h) return; if (field === 'from') { st.gps = false; st.me = null; } setPlace(field, h); $('hits').hidden = true; document.activeElement.blur(); replan(); };
+for (const w of ['from', 'to']) { $(w).addEventListener('input', () => suggest(w)); $(w).addEventListener('focus', e => { field = w; e.target.select(); }); $(w).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); suggest(w); choose(0); } if (e.key === 'Escape') { $('hits').hidden = true; } }); }
+$('hits').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.i); }); document.addEventListener('pointerdown', e => { if (!e.target.closest('.ask')) { if (!$('hits').hidden) for (const w of ['from', 'to']) $(w).value = st[w] ? st[w].name : ''; $('hits').hidden = true; } });
+$('swap').onclick = () => { const a = st.from, b = st.to; st.gps = false; st.me = null; setPlace('from', b); setPlace('to', a); replan(); };
+let watch = 0; $('gps').onclick = () => { const no = () => { if (st.gps) return; st.msg = "Location isn't available on this page, so tap the map to set where you are."; note(); }; if (!navigator.geolocation) return no(); st.msg = 'Finding you'; note(); let first = true; if (watch) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(p => { const x = p.coords.longitude * 1e5, y = p.coords.latitude * 1e5; st.me = {x, y}; st.raw = {x: Math.round(x), y: Math.round(y)}; st.gps = true; if (first) { first = false; st.msg = ''; if (!Nav.snap(x, y)) { st.gps = false; st.me = null; st.msg = "You're outside New York City, so pick a start by hand."; navigator.geolocation.clearWatch(watch); note(); return; } setPlace('from', {x: Math.round(x), y: Math.round(y), name: 'Near ' + Nav.nearestStreet(x, y)}); replan(); return; } follow(p.coords.accuracy || 15, Date.now() / 1000); draw(); }, no, {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000}); };
+function follow(acc, sec) {
+  if (st.step < 0 || st.play) return; const ss = steps(), s = step(), T = st.trips[st.pick], me = st.me, near = (x, y, d) => Nav.dist(me.x, me.y, x, y) < d + Math.min(40, acc / 2);
+  if (s.t === 'exit' && near(...s.at, 45)) return goStep(st.step + 1);
+  if (s.t !== 'walk') return; const leg = T.legs[s.leg]; if (!st.fol || st.fol.leg !== s.leg) st.fol = {leg: s.leg, f: Nav.follower(leg.pts)};
+  const f = st.fol.f, u = f.update(me.x, me.y, acc, sec), keep = st.fol; st.me = {x: u.lost ? me.x : u.x, y: u.lost ? me.y : u.y}; if (!st.moved) { st.cam.x = st.me.x; st.cam.y = st.me.y; }
+  const go = i => { goStep(i); if (step().leg === keep.leg) st.fol = keep; };
+  if (u.lost !== st.lost) { st.lost = u.lost; if (u.lost && navigator.vibrate) navigator.vibrate(300); show(); } if (u.lost) return;
+  if (u.left < 15 + Math.min(25, acc / 2)) { const i = ss.findIndex((q, k) => k > st.step && q.leg !== s.leg); if (i > 0) return go(i); }
+  const n = ss[st.step + 1]; if (n && n.t === 'walk' && n.leg === s.leg && f.along(n.at) - u.along < 12) { if (navigator.vibrate) navigator.vibrate(150); go(st.step + 1); }
+}
+// ---------- oops: say what went wrong, get a new plan ----------
+const stationAt = i => { const q = S.T.stations[i]; return {x: q[2], y: q[3], name: q[1]}; };
+function menu(title, list) { const m = $('menu'); m.innerHTML = `<b>${esc(title)}</b>`; for (const [t, f] of [...list, ['Never mind', null]]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (!f) b.className = 'back'; b.onclick = () => { m.hidden = true; if (f) f(); else $('oops').focus(); }; m.append(b); } m.hidden = false; m.querySelector('button').focus(); }
+function oops() {
+  stop(); const T = st.trips[st.pick], s = step(), day = Date.now() - Nav.clock(Date.now()).sec * 1000, wrap = t => day + t * 1000, L = s.l || T.legs.slice(s.leg).find(l => l.type === 'ride'), list = [];
+  const here = p => { st.from = p; $('from').value = p.name; };
+  if (s.t === 'exit') { for (const e of s.ex.slice(1, 4)) list.push(["I'm at " + e.name, () => { here({x: e.x, y: e.y, name: e.name}); replan({keep: true, go: 'New plan from ' + e.name}); }]); return menu('Which exit?', list); }
+  if (s.t === 'ride') { list.push(['I missed my stop', () => { const n = L.next ?? L.to; here(stationAt(n)); replan({keep: true, at: Math.max(Date.now(), wrap(L.arr)), go: 'Get off at ' + S.T.stations[n][1] + ', then follow this'}); }]); }
+  if (L) { const w = L.bus ? 'bus' : 'train'; list.push([s.t === 'ride' ? "I'm still waiting" : 'I missed the ' + w, () => { here(stationAt(L.from)); replan({keep: true, at: Math.max(Date.now(), wrap(L.dep)) - 45000, go: 'New plan from ' + S.T.stations[L.from][1]}); }]);
+    list.push([`The ${L.also[0].replace('-SBS', '')} isn't running`, () => { st.avoid = [...new Set([...st.avoid, ...L.also])]; const p = s.t === 'walk' && !st.gps ? {x: s.at[0], y: s.at[1], name: 'Near ' + Nav.nearestStreet(...s.at)} : st.gps && st.me ? {x: Math.round(st.me.x), y: Math.round(st.me.y), name: 'Near ' + Nav.nearestStreet(st.me.x, st.me.y)} : stationAt(L.from); here(p); replan({keep: true, go: 'New plan without the ' + L.also.join(' or ')}); }]); }
+  list.push(["I'm lost", () => { if (st.gps && st.raw) { const p = {...st.raw, name: 'Near ' + Nav.nearestStreet(st.raw.x, st.raw.y)}; here(p); return replan({keep: true, go: 'New plan from ' + p.name}); } st.step = -1; st.trips = []; st.msg = 'Look at a street sign and type the corner, like "Bedford Av & N 7 St".'; $('from').value = ''; show(); note(); $('from').focus(); }]);
+  menu('What went wrong?', list.slice(0, 4));
+}
+$('oops').onclick = oops; $('menu').onkeydown = e => { if (e.key === 'Escape') { $('menu').hidden = true; $('oops').focus(); } };
+$('prev').onclick = () => { stop(); if (st.step >= 0) goStep(st.step - 1); else { st.pick--; show(); look(); warn(); } };
+$('next').onclick = () => { stop(); if (st.step >= 0) goStep(st.step + 1); else { st.pick++; show(); look(); warn(); } };
+$('main').onclick = () => { if (!S) return; if (st.spot) { setPlace('to', st.spot); st.spot = null; return replan(); } if (!st.trips.length) return $('to').focus(); if (st.play) { stop(); return show(); } if (st.step < 0) return goStep(0); if (step().t === 'done') { st.step = -1; if (!st.gps) st.me = null; show(); return look(); } goStep(st.step + 1); };
+$('walk').onclick = play; $('end').onclick = () => { if (st.spot) { st.gps = false; st.me = null; setPlace('from', st.spot); st.spot = null; return replan(); } stop(); st.step = -1; if (!st.gps) st.me = null; show(); look(); };
+$('shut').onclick = () => { const o = $('watch').classList.toggle('open'); $('shut').textContent = o ? 'Close the cover' : 'Open the cover'; }; $('cover').onclick = () => { if (S) { $('watch').classList.add('open'); $('shut').textContent = 'Close the cover'; } };
+$('zoomed').onclick = () => { st.moved = false; $('zoomed').hidden = true; look(); };
+// crown: drag sideways to zoom
+{ let x0 = null, z0 = 1, turn = 0; const c = $('crown'); c.onpointerdown = e => { x0 = e.clientX; z0 = st.cam.z; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (x0 === null) return; moved(); c.style.setProperty('--turn', turn + e.clientX - x0 + 'px'); setZ(z0 * Math.exp((x0 - e.clientX) / 70)); }; c.onpointerup = c.onpointercancel = e => { if (x0 !== null) turn += e.clientX - x0; x0 = null; }; c.onkeydown = e => { const d = {ArrowRight: .8, ArrowUp: .8, ArrowLeft: 1.25, ArrowDown: 1.25}[e.key]; if (d) { e.preventDefault(); moved(); setZ(st.cam.z * d); } }; }
+{ const P = new Map(); let d0 = 0, z0 = 1, tap = null; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); tap = P.size === 1 ? [e.clientX, e.clientY, Date.now()] : null; if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = st.cam.z; } };
+  cv.onpointermove = e => { const o = P.get(e.pointerId); if (!o) return; if (P.size === 2) { P.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...P.values()]; moved(); setZ(z0 * d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1)); return; } if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 7) return; tap = null; moved(); st.cam.x -= (e.clientX - o[0]) * st.cam.z / KX; st.cam.y += (e.clientY - o[1]) * st.cam.z / KY; P.set(e.pointerId, [e.clientX, e.clientY]); draw(); };
+  cv.onpointerup = cv.onpointercancel = e => { P.delete(e.pointerId); if (e.type === 'pointerup' && tap && S && st.step < 0 && Date.now() - tap[2] < 500) { const r = cv.getBoundingClientRect(), x = st.cam.x + (e.clientX - r.left - W / 2) * st.cam.z / KX, y = st.cam.y - (e.clientY - r.top - cyy()) * st.cam.z / KY, s = Nav.snap(x, y); if (s) { st.spot = {x: Math.round(x), y: Math.round(y), name: 'Near ' + Nav.nearestStreet(x, y)}; show(); } } tap = null; };
+  cv.addEventListener('wheel', e => { e.preventDefault(); moved(); setZ(st.cam.z * Math.exp(e.deltaY / 400)); }, {passive: false}); }
+const size = () => { const w = cv.clientWidth; if (!w) return; W = w; dpr = Math.min(3, devicePixelRatio || 1); cv.width = cv.height = Math.round(w * dpr); draw(); }; const seen = new ResizeObserver(size); seen.observe(cv);
+
+// ---------- start ----------
+const SIZE = 17065453, files = {streets: 'streets.csv', names: 'names.csv', areas: 'areas.json', places: 'places.json', subway: 'subway.json', bus: 'bus.json', notices: 'notices.json'}; let got = 0;
+async function grab(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); if (!r.body) return r.text(); const rd = r.body.getReader(), dc = new TextDecoder(); let o = ''; for (;;) { const {done, value} = await rd.read(); if (done) return o + dc.decode(); got += value.length; o += dc.decode(value, {stream: true}); $('load').textContent = 'Loading the city, ' + Math.min(99, Math.round(got / SIZE * 100)) + '%'; } }
+async function boot(saved) { try { const f = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([k, u]) => [k, await grab(u)]))); $('load').textContent = 'Opening'; await new Promise(r => setTimeout(r, 30)); S = Nav.load(f); }
+  catch (e) { $('load').textContent = "The map didn't load. Reload to try again."; return; }
+  const d = (S.T.planned || S.T.valid)[1]; $('valid').textContent = new Date(+d.slice(0, 4), d.slice(4, 6) - 1, +d.slice(6)).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}); $('load').textContent = '';
+  const a = saved && saved.from || Nav.find('grand army plaza', null, 1)[0], b = saved && saved.from ? saved.to : Nav.find('metropolitan museum of art', null, 1)[0]; setPlace('from', a); setPlace('to', b); $('watch').classList.add('open'); size(); replan(); }
+window.claude?.hot?.snapshot(() => ({from: st.from, to: st.to})); if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+setInterval(() => { if (S && !document.hidden && st.trips.length && !st.play) { show(); warn(); } }, 30000);
+}
+</script></body></html>

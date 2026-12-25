@@ -1,0 +1,28 @@
+name: Update timetables and publish
+# Rebuilds the timetables every night and publishes app/ as a website.
+# Does nothing until GitHub Pages is turned on: Settings > Pages > Source: GitHub Actions.
+on:
+  schedule: [{cron: '37 7 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages}
+    steps:
+      - id: on
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1 && echo yes=1 >> "$GITHUB_OUTPUT" || echo "GitHub Pages is off, so there is nothing to publish."
+      - if: steps.on.outputs.yes
+        uses: actions/checkout@v4
+      - if: steps.on.outputs.yes
+        uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - if: steps.on.outputs.yes
+        run: pip install shapely && sh tools/nightly.sh && node tests/planner.js
+      - if: steps.on.outputs.yes
+        uses: actions/upload-pages-artifact@v3
+        with: {path: app}
+      - if: steps.on.outputs.yes
+        uses: actions/deploy-pages@v4

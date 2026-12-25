@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dumbpass portal</title>
+<meta name="claude:search" content="A setup portal for the Dumbpass pocketwatch, as a clickable prototype. A person searches New York addresses and saves common destinations, pastes a list of places, adds Wi-Fi networks, updates maps and timetables over USB, and sees the result on a round watch preview. Also called a device manager, companion site or settings page.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Jost;src:url(jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--red:#8f2f22;--deep:#6d2118;--card:#fbf4e6;--ink:#26302f;--soft:#5f5747;--line:#d9cba9;--teal:#0f5f5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--card);font:18px/1.45 Jost,Futura,"Century Gothic",sans-serif;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;background:none;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #1f4f9b;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:1080px;margin:auto;display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px 48px;align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;align-items:baseline}
+h1{font-size:34px;line-height:1.1;font-weight:500;margin:0}
+header p{margin:0;font-size:17px}
+aside{position:sticky;top:20px;text-align:center}
+.watch{width:300px;height:300px;margin:44px auto 14px;position:relative}
+.crown{position:absolute;left:50%;top:-22px;width:56px;height:28px;margin-left:-28px;border-radius:7px 7px 3px 3px;background:repeating-linear-gradient(90deg,#8b6727 0 2px,#dcb968 2px 5px,#b98f42 5px 7px)}
+.case{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#8b6727,#e3c47b 60deg,#a87f36 130deg,#f0d998 200deg,#a27930 270deg,#c9a254 320deg,#8b6727);box-shadow:0 18px 34px #2a0a0699}
+.dial{position:absolute;inset:9px;border-radius:50%;background:#e4d8bd}
+#face{position:absolute;inset:26px;border-radius:50%;overflow:hidden;background:var(--ink);color:#fff;display:grid;grid-template-rows:repeat(5,1fr);padding:16px 0;text-align:center;line-height:1.1}
+#face span{display:flex;align-items:center;justify-content:center;padding:0 40px;overflow:hidden;white-space:nowrap;font-size:18px;color:#c9c3b3}
+#face span:nth-child(2),#face span:nth-child(4){font-size:20px;color:#fff;padding:0 24px}
+#face span:nth-child(3){background:var(--card);color:var(--ink);font-size:24px;font-weight:600;border-radius:16px;margin:0 9px;padding:0 10px}
+#face.msg{display:flex;align-items:center;justify-content:center;padding:24px;font-size:21px}
+.turn{display:flex;justify-content:center;gap:10px}
+.turn button{background:var(--deep);border-radius:22px;padding:0 20px;font-size:17px}
+#send{display:block;width:100%;max-width:300px;margin:18px auto 0;min-height:56px;border-radius:28px;background:var(--card);color:var(--ink);font-size:20px;font-weight:600}
+#state{margin:10px auto 0;max-width:300px;font-size:16px;min-height:46px}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;order:2}main{order:1}}
+</style>
+<div class="wrap">
+<header><h1>Set up your Dumbpass</h1><p>Prototype. No watch is connected.</p></header>
+<aside aria-label="Watch preview"><div class="watch"><div class="crown"></div><div class="case"></div><div class="dial"></div><div id="face" class="msg">Loading</div></div>
+<div class="turn"><button id="up" type="button">Turn up</button><button id="down" type="button">Turn down</button></div>
+<button id="send" type="button">Send to watch</button><p id="state" role="status"></p></aside>
+<style>
+section{background:var(--card);color:var(--ink);border-radius:18px;padding:24px 26px 26px;margin-bottom:18px}
+h2{font-size:25px;line-height:1.15;font-weight:600;margin:0 0 4px}
+section>p{margin:0 0 14px;color:var(--soft);max-width:36em}
+label{display:block;font-weight:500;margin-bottom:4px}
+input,textarea{width:100%;border:1.5px solid #a89a78;border-radius:10px;background:#fff;padding:0 14px;height:50px}
+textarea{height:132px;padding:10px 14px;resize:vertical;line-height:1.4}
+.fill{background:var(--teal);color:#fff;border-radius:10px;padding:0 20px;font-weight:600;min-height:50px}
+.text{color:var(--teal);font-weight:600;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.find{position:relative}
+#hits{position:absolute;z-index:4;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1.5px solid #a89a78;border-radius:10px;box-shadow:0 12px 26px #2a0a0644}
+#hits button{width:100%;text-align:left;padding:6px 10px;border-radius:7px;line-height:1.25}
+#hits button:hover,#hits button:focus{background:#efe3c8}
+#hits small,.row small{display:block;font-size:15.5px;color:var(--soft)}
+.rows{list-style:none;margin:16px 0 0;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.row input{height:44px;font-weight:600;border-color:transparent;background:none;padding:0 8px;margin-left:-8px;width:calc(100% + 8px)}
+.row input:hover,.row input:focus{border-color:#a89a78;background:#fff}
+.row .ops{display:flex}
+.row .ops button{min-width:44px;padding:0 9px;color:var(--teal)}
+.row svg{width:20px;height:20px;display:block;margin:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:end}
+#listbox{margin-top:12px}
+.miss{color:#9c2b12;font-weight:500}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--teal)}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:10px;font-weight:500}
+.check input{width:24px;height:24px;flex:none;accent-color:var(--teal)}
+</style>
+<main>
+<section><h2>Places</h2><p>Add where you go most. On the watch, turn the crown to a place or say its name.</p>
+<div class="find"><label for="q">Add a place</label><input id="q" autocomplete="off" spellcheck="false" placeholder="Address, corner, landmark or station"><ul id="hits" hidden></ul></div>
+<ol class="rows" id="places"></ol>
+<button class="text" id="many" type="button" aria-expanded="false">Paste a list</button>
+<div id="listbox" hidden><label for="paste">One place per line, as name: address</label><textarea id="paste" spellcheck="false" placeholder="Work: 350 5th Ave, Manhattan&#10;Library: Brooklyn Public Library"></textarea><button class="fill" id="addmany" type="button">Add these places</button><ul class="rows" id="missed"></ul></div></section>
+<section><h2>Wi-Fi</h2><p>The watch uses Wi-Fi only to update itself while it charges. You can skip it and update by USB. It needs a 2.4 GHz network.</p>
+<ul class="rows" id="nets" style="margin-top:0"></ul>
+<form id="wifi" autocomplete="off"><div class="pair"><div><label for="ssid">Network name</label><input id="ssid" autocomplete="off" spellcheck="false" maxlength="32"></div><div><label for="pw">Password</label><input id="pw" type="text" autocomplete="off" spellcheck="false" maxlength="63" placeholder="Not a real one"></div><button class="fill" type="submit">Add network</button></div></form></section>
+<section><h2>Updates</h2><p id="ver">New York map, subway and bus timetables, with planned subway changes.</p>
+<button class="fill" id="usb" type="button">Update now over USB</button><div id="prog" hidden><div class="bar"><i></i></div><span id="pct" role="status"></span></div>
+<label class="check"><input type="checkbox" id="night" checked>Update overnight on Wi-Fi</label></section>
+<section><h2>Buzzing</h2><p>The watch can buzz before each turn and before your stop, so you can keep the cover closed. Turn it off for silence.</p><label class="check"><input type="checkbox" id="buzz" checked>Buzz before turns and stops</label></section>
+</main></div>
+<script src="engine.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const KEY = 'compass-portal-1', st = {places: [], nets: [], night: true, buzz: true, pick: 0, sent: ''}; let S = null, hits = [], busy = false;
+const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); for (const [a, b] of Object.entries({d, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) p.setAttribute(a, b); s.append(p); return s; };
+const snap = () => JSON.stringify([st.places, st.nets, st.night, st.buzz]);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({places: st.places, nets: st.nets, night: st.night, buzz: st.buzz, sent: st.sent})); } catch (e) {} };
+function face() { const f = $('face'), n = st.places.length; if (!S) return; f.className = n ? '' : 'msg'; if (!n) { f.textContent = 'Add a place to see it here'; } else { st.pick = Math.max(0, Math.min(n - 1, st.pick)); f.replaceChildren(...[-2, -1, 0, 1, 2].map(d => el('span', {textContent: (st.places[st.pick + d] || {name: ''}).name}))); } $('up').disabled = st.pick <= 0 || !n; $('down').disabled = st.pick >= n - 1; const same = st.sent === snap(); $('send').disabled = busy || same || !(n || st.nets.length); if (!busy) $('state').textContent = same && st.sent ? 'The watch is up to date.' : n || st.nets.length ? 'You have changes to send.' : ''; }
+function rows() {
+  $('places').replaceChildren(...st.places.map((p, i) => { const inp = el('input', {value: p.name, maxLength: 28, id: 'n' + p.id}); inp.setAttribute('aria-label', 'Name for ' + p.addr); inp.oninput = () => { p.name = inp.value; st.pick = i; save(); face(); }; inp.onblur = () => { if (!inp.value.trim()) { p.name = inp.value = p.addr.slice(0, 28); save(); face(); } }; inp.onfocus = () => { st.pick = i; face(); };
+    const b = (lab, d, on, off) => { const x = el('button', {type: 'button', disabled: !!off, onclick: on}, icon(d)); x.setAttribute('aria-label', lab + ' ' + p.name); return x; }, mv = d => () => { st.places.splice(i, 1); st.places.splice(i + d, 0, p); st.pick = i + d; change(); };
+    return el('li', {className: 'row'}, el('div', {}, inp, el('small', {textContent: [p.addr, p.sub].filter(Boolean).join(', ')})), el('div', {className: 'ops'}, b('Move up', 'M6 14l6-6 6 6', mv(-1), !i), b('Move down', 'M6 10l6 6 6-6', mv(1), i === st.places.length - 1), b('Remove', 'M6 6l12 12M18 6 6 18', () => { st.places.splice(i, 1); change(); }))); }));
+  $('nets').replaceChildren(...st.nets.map((n, i) => { const x = el('button', {type: 'button', className: 'text', textContent: 'Remove', onclick: () => { st.nets.splice(i, 1); change(); }}); x.setAttribute('aria-label', 'Remove ' + n); return el('li', {className: 'row'}, el('div', {}, el('strong', {textContent: n}), el('small', {textContent: 'Password goes to the watch only'})), x); }));
+}
+const change = () => { rows(); save(); face(); };
+const add = (h, name) => { if (st.places.length >= 200) { $('state').textContent = 'The watch holds up to 200 places.'; return; } st.places.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: (name || h.name).slice(0, 28), addr: h.name, sub: h.sub.replace(/^(Address|Corner), /, ''), x: h.x, y: h.y}); st.pick = st.places.length - 1; };
+function look() { const q = $('q').value.trim(); if (!S || q.length < 2) { $('hits').hidden = true; return; } hits = Nav.find(q, null, 6); $('hits').replaceChildren(...(hits.length ? hits.map((h, i) => { const b = el('button', {type: 'button', onclick: () => take(i)}, h.name, el('small', {textContent: h.sub})); return el('li', {}, b); }) : [el('li', {style: 'padding:8px 10px', textContent: 'Nothing found. Try a street address, a corner or a landmark.'})])); $('hits').hidden = false; }
+function take(i) { if (!hits[i]) return; add(hits[i]); $('q').value = ''; $('hits').hidden = true; change(); const n = $('n' + st.places[st.places.length - 1].id); if (n) { n.focus(); n.select(); } }
+$('q').oninput = look; $('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); look(); take(0); } if (e.key === 'Escape') $('hits').hidden = true; }; document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('hits').hidden = true; });
+$('many').onclick = () => { const o = $('listbox').hidden; $('listbox').hidden = !o; $('many').setAttribute('aria-expanded', o); if (o) $('paste').focus(); };
+$('addmany').onclick = () => { if (!S) return; const miss = []; for (const l of $('paste').value.split('\n').map(x => x.trim()).filter(Boolean)) { const m = /^([^:\t]{1,40})[:\t]\s*(.+)$/.exec(l), h = Nav.find(m ? m[2] : l, null, 1)[0]; h ? add(h, m && m[1].trim()) : miss.push(l); } $('paste').value = miss.join('\n'); $('missed').replaceChildren(...miss.map(x => el('li', {className: 'row miss', textContent: "Couldn't find " + x}))); change(); };
+$('wifi').onsubmit = e => { e.preventDefault(); const n = $('ssid').value.trim(); if (!n) return $('ssid').focus(); if (!st.nets.includes(n)) st.nets.push(n); $('ssid').value = $('pw').value = ''; change(); };
+$('night').onchange = e => { st.night = e.target.checked; save(); face(); };
+$('buzz').onchange = e => { st.buzz = e.target.checked; save(); face(); };
+$('up').onclick = () => { st.pick--; face(); }; $('down').onclick = () => { st.pick++; face(); };
+const wait = t => new Promise(r => setTimeout(r, t));
+$('send').onclick = async () => { busy = true; face(); $('state').textContent = 'Sending'; await wait(900); st.sent = snap(); busy = false; save(); face(); $('state').textContent = `Sent ${st.places.length} place${st.places.length === 1 ? '' : 's'} and ${st.nets.length} network${st.nets.length === 1 ? '' : 's'} (simulated).`; };
+$('usb').onclick = async () => { $('usb').disabled = true; $('prog').hidden = false; for (let i = 0; i <= 100; i += 4) { document.querySelector('.bar i').style.width = i + '%'; $('pct').textContent = `${(12.9 * i / 100).toFixed(1)} of 12.9 MB`; await wait(70); } $('pct').textContent = 'Updated (simulated). Safe to unplug.'; $('usb').disabled = false; };
+async function boot(d) { let s = d && d.places ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (s) Object.assign(st, s); $('night').checked = st.night; $('buzz').checked = st.buzz;
+  try { const f = {}; await Promise.all(Object.entries({streets: 'streets.csv', names: 'names.csv', areas: 'areas.json', places: 'places.json', subway: 'subway.json'}).map(async ([k, u]) => { const r = await fetch(u); if (!r.ok) throw 0; f[k] = await r.text(); })); S = Nav.load(f); } catch (e) { $('face').textContent = "The address list didn't load. Reload to try again."; return; }
+  if (!s) { for (const [n, q] of [['Museum', 'metropolitan museum of art'], ['Library', 'brooklyn public library'], ['Ballgame', 'yankee stadium']]) { const h = Nav.find(q, null, 1)[0]; if (h) add(h, n); } st.pick = 1; } change(); }
+window.claude?.hot?.snapshot(() => ({places: st.places, nets: st.nets, night: st.night, buzz: st.buzz, sent: st.sent})); if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+}
+</script></body></html>

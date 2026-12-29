@@ -4,6 +4,7 @@ A round, hinged case for the watch: about 62 mm across and 32 mm thick when clos
 
 - [3D model (STEP)](pocketwatch-case.step), with the bought parts included as rough stand-ins
 - [STL files to print](stl), in millimeters
+- [Parts to buy](parts.md), with links
 - Pictures: [closed](case-closed.png), [open](case-open.png) and [the hinge](case-hinge.png)
 
 Updated December 29, 2026. Please use these files in place of earlier ones.

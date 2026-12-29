@@ -11,10 +11,10 @@ Updated December 29, 2026. Pages marked "checked" were opened and read. The Amaz
 
 ## Hardware
 
-- 2 [neodymium disc magnets, 3 x 2 mm](https://www.amazon.com/Universal-Fastener-Miniature-Holder-Magnets/dp/B079P6X998)
+- 2 [neodymium disc magnets, 3 x 2 mm](https://www.apexmagnets.com/magnets/3mm-x-2mm-disc-neodymium-magnet), pack of 50 (checked). Or on [Amazon](https://www.amazon.com/Universal-Fastener-Miniature-Holder-Magnets/dp/B079P6X998).
 - 1 loop bent from about 50 mm of [12-gauge soft brass wire, about 2 mm](https://us.amazon.com/Jewelers-Yellow-260-1OZ-CRAFT-WIRE/dp/B01LBOYW48)
 - 1 [pocketwatch chain with a bar, satin gold finish on brass](https://historicalemporium.com/products/single-albert-pocket-watch-chain-gold) (checked). It has a normal swivel clasp, not a breakaway one.
-- 2 [M2 x 4 mm countersunk screws](https://www.amazon.com/uxcell-Stainless-Countersunk-Phillips-Machine/dp/B01L7Q5DR0)
-- 1 [M2 x 4 mm pan head screw](https://www.amazon.com/cSeao-Phillips-Drive-Machine-Screws/dp/B08CCDMV4J)
-- 3 [1.6 x 6 mm countersunk self-tapping screws](https://amazon.com/uxcell-Cross-Countersunk-Tapping-Screw/dp/B01D9JERBQ)
+- 2 [M2 x 4 mm countersunk screws](https://www.harfington.com/products/p-1038324), pack of 50 (checked). Or on [Amazon](https://www.amazon.com/uxcell-Stainless-Countersunk-Phillips-Machine/dp/B01L7Q5DR0).
+- 1 [M2 x 4 mm pan head screw](https://monsterbolts.com/products/mach-phil-pan-a2-m2) (checked). Or on [Amazon](https://www.amazon.com/cSeao-Phillips-Drive-Machine-Screws/dp/B08CCDMV4J).
+- 3 [1.6 x 6 mm countersunk self-tapping screws](https://www.harfington.com/products/p-1073397), pack of 100 (checked). Or on [Amazon](https://amazon.com/uxcell-Cross-Countersunk-Tapping-Screw/dp/B01D9JERBQ).
 - 4 [M1.6 x 4 mm countersunk screws](https://www.amazon.com/Phillips-Countersunk-Machine-Stainless-100-piece/dp/B06XCDBGKR) for the lid's inner plate. These are machine screws, so try one in a spare print first.
